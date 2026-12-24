@@ -19,11 +19,15 @@ jobs:
 
       - name: 检查并整理静态文件
         run: |
-          node --check app.js
-          node --check courses.js
+          for script in app.js courses.js print.js print-settings.js lookup.js voice.js review.js; do
+            node --check "$script"
+          done
           node scripts/check-curriculum.cjs
+          node scripts/build-lookup.cjs
+          git diff --exit-code -- characters.txt
           mkdir -p site/{vendor,data,licenses,curriculum}
-          cp index.html styles.css app.js courses.js icon.svg landscape.svg robots.txt site/
+          cp index.html styles.css print.css icon.svg landscape.svg robots.txt characters.txt site/
+          cp app.js courses.js print.js print-settings.js lookup.js voice.js review.js site/
           cp curriculum/{2016,2024}.json site/curriculum/
           cp licenses/CURRICULUM_{2016,2024}.txt site/licenses/
           cp vendor/hanzi-writer.min.js vendor/pinyin-pro.js site/vendor/
