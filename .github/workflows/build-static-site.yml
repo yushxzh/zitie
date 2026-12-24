@@ -69,19 +69,15 @@ jobs:
             --notes "由 GitHub Actions 构建，源码提交：${GITHUB_SHA}" \
             --latest
 
-  pages:
+  prepare-pages:
     if: github.ref == 'refs/heads/main'
     needs: package
     runs-on: ubuntu-latest
     permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    concurrency:
-      group: pages
-      cancel-in-progress: false
+      contents: read
+      pages: read
+    outputs:
+      artifact: github-pages-${{ github.run_attempt }}
     steps:
       - name: 下载静态网站
         uses: actions/download-artifact@v8
@@ -110,8 +106,25 @@ jobs:
       - name: 上传 Pages 网站
         uses: actions/upload-pages-artifact@v5
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: site
 
+  # 等上传任务完成后再查找产物，单独重试部署时复用已上传的文件。
+  pages:
+    needs: prepare-pages
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
       - name: 部署 GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.prepare-pages.outputs.artifact }}
