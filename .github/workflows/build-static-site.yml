@@ -20,8 +20,12 @@ jobs:
       - name: 检查并整理静态文件
         run: |
           node --check app.js
-          mkdir -p site/{vendor,data,licenses}
-          cp index.html styles.css app.js icon.svg landscape.svg robots.txt site/
+          node --check courses.js
+          node scripts/check-curriculum.cjs
+          mkdir -p site/{vendor,data,licenses,curriculum}
+          cp index.html styles.css app.js courses.js icon.svg landscape.svg robots.txt site/
+          cp curriculum/{2016,2024}.json site/curriculum/
+          cp licenses/CURRICULUM_{2016,2024}.txt site/licenses/
           cp vendor/hanzi-writer.min.js vendor/pinyin-pro.js site/vendor/
           cp licenses/ARPHICPL.TXT licenses/HANZI_WRITER_LICENSE.txt licenses/PINYIN_PRO_LICENSE.txt site/licenses/
           cp data/?.json site/data/

@@ -44,7 +44,7 @@ function makeGlyphs(strokes, index) {
   return { symbols, draw };
 }
 
-function makeSheet(lesson, index, total) {
+function makeSheet(lesson, index, total, courseLabel) {
   const { char, data, reading } = lesson;
   const sheet = $('#character-template').content.firstElementChild.cloneNode(true);
   const count = data.strokes.length;
@@ -52,6 +52,7 @@ function makeSheet(lesson, index, total) {
   sheet.prepend(symbols);
   sheet.querySelector('h2').textContent = char;
   sheet.querySelector('.stroke-count').textContent = '共 ' + count + ' 画';
+  sheet.querySelector('.course-print').textContent = courseLabel || '';
   sheet.querySelector('.page-number').textContent = (index + 1) + ' / ' + total;
   const edit = sheet.querySelector('.edit-pinyin');
   edit.querySelector('span').textContent = reading;
@@ -214,14 +215,17 @@ function updateCount() {
   form.classList.toggle('over-limit', count > 4);
 }
 
-async function loadCharacters(value) {
+async function loadCharacters(value, course) {
   const sequence = ++loadSequence;
+  form.hidden = Boolean(course);
+  $('#course-path').hidden = $('#course-controls').hidden = $('#course-kind').hidden = !course;
+  $('#page-title').textContent = course?.title || '汉字笔顺字帖';
   printButton.disabled = true;
   content.hidden = true;
   tabs.hidden = true;
   message.textContent = '正在准备字帖…';
   try {
-    const chars = parseCharacters(value);
+    const chars = course ? Array.from(value) : parseCharacters(value);
     if (!window.HanziWriter || !window.pinyinPro) throw new Error('字帖工具未加载，请刷新页面重试。');
     const unique = [...new Set(chars)];
     const results = await Promise.allSettled(unique.map(fetchCharacter));
@@ -241,13 +245,13 @@ async function loadCharacters(value) {
     message.textContent = warnings.join(' ');
     if (!data.size) return;
 
-    // 按整词注音，再按输入位置独立保存读音，兼顾多音字和重复字。
-    const readings = pinyinPro.pinyin(chars.join(''), { type: 'array' });
+    // 同课相邻字不一定组成词语，教材模式保留字表中每个字的目标读音。
+    const readings = course?.readings || pinyinPro.pinyin(chars.join(''), { type: 'array' });
     lessons = chars.map((char, i) => ({
       char, data: data.get(char), reading: readings[i] === char ? '' : (readings[i] || '')
     })).filter(item => item.data);
     lessons.forEach((lesson, i) => {
-      lesson.sheet = makeSheet(lesson, i, lessons.length);
+      lesson.sheet = makeSheet(lesson, i, lessons.length, course?.label);
       lesson.tab = document.createElement('button');
       lesson.tab.textContent = lesson.char;
       lesson.tab.setAttribute('aria-label', '第 ' + (i + 1) + ' 个字，' + lesson.char);
