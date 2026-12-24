@@ -3,86 +3,131 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f7f3ea">
-  <meta name="description" content="小字帖是免费的汉字笔顺与田字格字帖生成器。输入 1～4 个汉字，查看拼音、逐笔笔顺和描红练习；支持手机使用和打印，适合儿童识字写字。">
-  <title>汉字笔顺字帖生成器｜拼音、田字格描红与打印 - 小字帖</title>
-  <link rel="canonical" href="https://zitie.ningboshuyu.com/">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%232d655f'/%3E%3Cpath d='M12 32h40M32 12v40' stroke='%23a7d4c3' stroke-width='2' stroke-dasharray='4 3'/%3E%3Ctext x='32' y='47' text-anchor='middle' fill='white' font-family='serif' font-size='42'%3E字%3C/text%3E%3C/svg%3E">
+  <meta name="theme-color" content="#f1f7f4">
+  <meta name="description" content="输入 1～4 个汉字，查看拼音、笔顺动画和逐笔字形，生成可打印的田字格或米字格描红字帖。">
+  <title>小字帖 · 汉字笔顺与描红字帖生成器</title>
+  <link rel="canonical" href="./">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="stylesheet" href="styles.css">
   <script defer src="vendor/hanzi-writer.min.js"></script>
   <script defer src="vendor/pinyin-pro.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
-  <main class="page">
-    <header class="topbar">
-      <div class="brand-mark" aria-hidden="true">字</div>
-      <div class="brand-copy"><strong>小字帖</strong><span>一笔一画，慢慢写好</span></div>
-      <button id="print-button" class="print-button" type="button" aria-label="打印字帖">打印字帖</button>
-    </header>
+  <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="print" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 17H3V9a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v8h-3M6 14h12v7H6zM17 11h1"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9a2.75 2.75 0 1 1 4.3 2.4c-1 .7-1.6 1-1.6 2.1M12 17v-.2"/></symbol>
+    <symbol id="brush" viewBox="0 0 24 24"><path d="M8 14C10 10 18 2 20.6 3.3S15 15 11 17M14 8l3 3M11 17c-.6 4-4 4-9 3 3-1 2-5 6-6z"/></symbol>
+    <symbol id="pen" viewBox="0 0 24 24"><path d="m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></symbol>
+    <symbol id="replay" viewBox="0 0 24 24"><path d="M3.5 4.5v6h6M4 10a8.4 8.4 0 1 1 1.2 7"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.2"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  </svg>
 
+  <header>
+    <div class="wrap topbar">
+      <div class="brand"><img src="icon.svg" alt="" width="38" height="38">小字帖</div>
+      <button id="help-button" type="button" aria-label="使用帮助">
+        <svg aria-hidden="true"><use href="#help"/></svg><span>使用帮助</span>
+      </button>
+      <button class="primary" id="print-button" type="button" disabled>
+        <svg aria-hidden="true"><use href="#print"/></svg>打印字帖
+      </button>
+    </div>
+  </header>
+
+  <main>
     <section class="intro" aria-labelledby="page-title">
-      <div class="intro-copy">
-        <span class="eyebrow">写字练习 · 一次最多四个字</span>
+      <div class="wrap">
         <h1 id="page-title">汉字笔顺字帖</h1>
-        <p>今天写什么字？输入 1 到 4 个汉字，查看拼音和逐笔笔顺，再跟着田字格练一练。</p>
+        <form id="character-form" autocomplete="off">
+          <div class="search">
+            <input id="character-input" aria-label="输入一至四个汉字" placeholder="输入 1～4 个汉字" value="永" spellcheck="false" enterkeyhint="go" aria-describedby="status">
+            <span class="counter" aria-hidden="true"><span id="input-count">1</span> / 4</span>
+            <button class="primary" type="submit"><svg aria-hidden="true"><use href="#brush"/></svg>生成字帖</button>
+          </div>
+          <div class="examples">
+            试一试
+            <button type="button">山水</button>
+            <button type="button">日月星辰</button>
+            <button type="button">春夏秋冬</button>
+          </div>
+        </form>
       </div>
-      <form id="character-form" class="search" autocomplete="off">
-        <label for="character-input">输入汉字</label>
-        <div class="search-row">
-          <input id="character-input" name="character" value="永" inputmode="text" maxlength="8" aria-describedby="input-hint" required>
-          <button type="submit">生成字帖</button>
-        </div>
-        <p id="input-hint" class="hint">一次输入 1～4 个汉字</p>
-      </form>
     </section>
 
-    <p id="status" class="status" role="status" aria-live="polite"></p>
-
-    <div id="content" class="content"></div>
-
+    <div class="wrap workspace">
+      <p id="status" role="status" aria-live="polite"></p>
+      <noscript>请启用 JavaScript 后生成字帖。</noscript>
+      <nav id="characters" aria-label="选择练习的汉字" hidden></nav>
+      <div id="content" hidden>
+        <div class="demo">
+          <div id="stage" class="grid" role="img"></div>
+          <button type="button" id="playback">
+            <svg aria-hidden="true"><use href="#replay"/></svg><span>重播笔顺</span>
+          </button>
+        </div>
+        <div id="sheets"></div>
+      </div>
+    </div>
     <template id="character-template">
-      <article class="character-sheet">
-      <div class="sheet-title"><span class="sheet-number"></span><span class="sheet-title-character"></span><span class="sheet-title-pinyin"></span></div>
-      <section class="lesson-card">
-        <div class="section-head">
-          <div><span class="section-index">01 / 认识这个字</span><h2>先看一看</h2></div>
+      <article class="sheet">
+        <div class="reading">
+          <h2></h2>
+          <button type="button" class="edit-pinyin">
+            <span></span><svg aria-hidden="true"><use href="#pen"/></svg>
+          </button>
           <span class="stroke-count"></span>
+          <span class="page-number"></span>
         </div>
-        <div class="lesson-body">
-          <div class="hero-character">
-            <div class="character-stage grid" aria-label="汉字笔顺演示"></div>
-            <button class="replay-button" type="button">▶ 再看一遍笔顺</button>
+        <section class="steps-section">
+          <div class="section-heading">
+            <h3>逐笔笔顺</h3>
+            <span class="step-tip">点击方格查看单笔演示</span>
           </div>
-          <div class="lesson-details">
-            <span class="small-label">这个字读作</span>
-            <div class="reading"><span class="display-character"></span><span class="display-pinyin"></span></div>
-            <label class="pinyin-label">拼音可以修改 <span>多音字请按要学的读音填写</span></label>
-            <input class="pinyin-input" type="text" maxlength="24" spellcheck="false" aria-label="修改拼音">
-            <p class="detail-tip">观察每一笔的起点和方向，再动手练习。</p>
+          <div class="stroke-steps"></div>
+        </section>
+        <section class="practice-section">
+          <div class="section-heading">
+            <h3>描红练习</h3>
+            <div class="grid-options" role="group" aria-label="选择练习格">
+              <button type="button" data-grid="tian" aria-pressed="true">田字格</button>
+              <button type="button" data-grid="mi" aria-pressed="false">米字格</button>
+            </div>
           </div>
-        </div>
-      </section>
-
-      <section class="steps-section">
-        <div class="section-head"><div><span class="section-index">02 / 按笔顺写</span><h2>一笔一笔，写成一个字</h2></div></div>
-        <div class="stroke-steps"></div>
-      </section>
-
-      <section class="copybook-section">
-        <div class="section-head"><div><span class="section-index">03 / 动手练习</span><h2>照着描，再自己写</h2></div></div>
-        <div class="copybook-heading"><span class="sheet-character"></span><span class="sheet-pinyin"></span><span class="sheet-count"></span></div>
-        <div class="practice-grid"></div>
-        <p class="practice-note">前两格看字形，中间描红，最后自己写。打印后也能练习。</p>
-      </section>
+          <div class="practice-grid"></div>
+        </section>
       </article>
     </template>
-    <section class="seo-info" aria-labelledby="how-to-use-title">
-      <h2 id="how-to-use-title">怎样用小字帖练习写字？</h2>
-      <p>输入要学习的汉字，页面会生成每个字的拼音、笔顺动画和逐笔字形。先观察笔画顺序，再在田字格中描红、临写。</p>
-      <p>一次可生成 1～4 个字，适合刚开始学习写字的孩子。字帖可在手机上查看，也可打印后练习；多音字的拼音可以手动修改。</p>
-    </section>
-    <footer>一字一练 · 从认真写好每一笔开始</footer>
   </main>
+
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <form method="dialog">
+      <div class="dialog-title">
+        <h2 id="help-title">怎样用小字帖练字？</h2>
+        <button aria-label="关闭"><svg aria-hidden="true"><use href="#close"/></svg></button>
+      </div>
+      <h3>选字和读音</h3>
+      <p>输入 1～4 个汉字，点击「生成字帖」。输入多个字时，点选上方的字就能切换。点击拼音可修改多音字的读音。</p>
+      <h3>看笔顺</h3>
+      <p>大格里可以暂停、继续或重播。点击任一笔顺小格，可在大格里单独看这一笔怎么写。</p>
+      <h3>打印练习</h3>
+      <p>选好田字格或米字格，点击「打印字帖」。每字一张 A4 纸，先照着范字描红，再在空格里独立写。也可以在打印窗口存为 PDF。</p>
+      <button class="primary">知道了</button>
+    </form>
+  </dialog>
+
+  <dialog id="pinyin-dialog" aria-labelledby="pinyin-title">
+    <form id="pinyin-form" autocomplete="off">
+      <div class="dialog-title">
+        <h2 id="pinyin-title"></h2>
+        <button type="button" id="close-pinyin" aria-label="关闭"><svg aria-hidden="true"><use href="#close"/></svg></button>
+      </div>
+      <input id="pinyin-input" aria-label="拼音" maxlength="24" placeholder="手动输入拼音" spellcheck="false" autofocus>
+      <div id="suggestions"></div>
+      <button class="primary" type="submit">保存读音</button>
+    </form>
+  </dialog>
 </body>
 </html>

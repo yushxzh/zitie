@@ -1,4 +1,4 @@
-name: 构建静态网站压缩包
+name: 构建字帖并发布到 GitHub Pages
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   package:
@@ -17,38 +17,97 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: 检查网站文件
+      - name: 检查并整理静态文件
         run: |
-          test -s index.html
-          test -s styles.css
-          test -s app.js
-          test -s robots.txt
-          test -s sitemap.xml
-          test -s vendor/hanzi-writer.min.js
-          test -s vendor/pinyin-pro.js
-          test -s data/永.json
           node --check app.js
+          mkdir -p site/{vendor,data,licenses}
+          cp index.html styles.css app.js icon.svg landscape.svg robots.txt site/
+          cp vendor/hanzi-writer.min.js vendor/pinyin-pro.js site/vendor/
+          cp licenses/ARPHICPL.TXT licenses/HANZI_WRITER_LICENSE.txt licenses/PINYIN_PRO_LICENSE.txt site/licenses/
+          cp data/?.json site/data/
+          test -s site/data/永.json
+          test -z "$(find site -type f -empty)"
+
+      - name: 上传通用静态网站
+        uses: actions/upload-artifact@v7
+        with:
+          name: zitie-static
+          path: site/
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: 下载静态网站
+        uses: actions/download-artifact@v8
+        with:
+          name: zitie-static
+          path: site
 
       - name: 构建静态网站压缩包
         run: |
-          zip -qr zitie-static.zip index.html styles.css app.js robots.txt sitemap.xml vendor data licenses
-          unzip -t zitie-static.zip | tail -n 1
+          (cd site && zip -qr ../zitie-static.zip .)
+          unzip -tq zitie-static.zip
           sha256sum zitie-static.zip >> "$GITHUB_STEP_SUMMARY"
-
-      - name: 上传压缩包
-        uses: actions/upload-artifact@v7
-        with:
-          path: zitie-static.zip
-          archive: false
-          if-no-files-found: error
-          retention-days: 30
 
       - name: 发布 GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "build-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" zitie-static.zip \
+            --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "小字帖构建 ${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}" \
             --notes "由 GitHub Actions 构建，源码提交：${GITHUB_SHA}" \
             --latest
+
+  pages:
+    if: github.ref == 'refs/heads/main'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: 下载静态网站
+        uses: actions/download-artifact@v8
+        with:
+          name: zitie-static
+          path: site
+
+      - name: 获取 Pages 地址
+        id: pages
+        uses: actions/configure-pages@v6
+
+      - name: 生成 Pages 站点地图
+        env:
+          PAGES_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          test -n "$PAGES_URL"
+          url="${PAGES_URL%/}/"
+          printf '\nSitemap: %ssitemap.xml\n' "$url" >> site/robots.txt
+          cat > site/sitemap.xml <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+            <url><loc>$url</loc></url>
+          </urlset>
+          EOF
+
+      - name: 上传 Pages 网站
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - name: 部署 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
